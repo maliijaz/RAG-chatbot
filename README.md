@@ -12,7 +12,7 @@ A fast, accurate document Q&A chatbot. Upload PDFs, Word documents, or HTML page
 - **Streaming** — tokens appear as they're generated; responses start in under a second
 - **Caching** — repeated first-turn questions are answered from cache in ~5ms
 - **Fully local** — all ML models run on your GPU; LLM runs via Ollama; no API keys, no data leaves your machine
-- **One-command startup** — `docker compose up` runs the whole stack against your existing local Ollama
+- **One-command startup** — `docker compose up --build` runs the entire stack, including the LLM — no separate installs
 
 ## Architecture
 
@@ -60,28 +60,32 @@ Query ──► Embed ──► Vector search (top 20)
 | Conversation storage | SQLite (`data/conversations.db`) |
 | Caching | cachetools TTLCache (5-minute TTL, invalidated on document change) |
 
-## Requirements
+## Quick Start
 
-- Python 3.10+
-- Node.js 20+ (only needed to build the frontend; not required to run a prebuilt image)
-- NVIDIA GPU with CUDA (CPU fallback works but is slower)
-- [Ollama](https://ollama.com) installed and running
-
-## Run with Docker
-
-The fastest way to get the full stack running, using your host's already-running Ollama:
+The only requirement is [Docker](https://docs.docker.com/get-docker/). No Python, no Node, no separate Ollama install — everything runs in containers.
 
 ```bash
-copy .env.example .env
-ollama pull mistral:7b-instruct
+git clone https://github.com/maliijaz/Sift.git
+cd Sift
 docker compose up --build
 ```
 
-Open **http://localhost:8000**. The container talks to Ollama on your host via `host.docker.internal` (works out of the box on Docker Desktop for Windows/Mac). On Linux, uncomment the `extra_hosts` line in `docker-compose.yml`, or point `OLLAMA_BASE_URL` at your host's LAN IP.
+Then open **http://localhost:8000**. That's it — one command.
 
-The container runs CPU-only inference for portability — embedding/reranking will be slower than a native GPU install. `./data` is bind-mounted so documents, the vector store, and conversations persist across restarts; the Hugging Face model cache is a named volume so models aren't re-downloaded on every rebuild.
+Behind the scenes, this builds the frontend and backend, starts a bundled Ollama container, and automatically pulls the default LLM (`mistral:7b-instruct`, ~4.4 GB) before the app comes up — so the very first run will sit at "pulling model…" for a few minutes depending on your connection. Every run after that is fast, since the model, the embedding/reranker models, and your documents all persist in Docker volumes.
+
+This default setup runs the LLM on CPU for zero-setup portability, which is slower than a native GPU install. If you already have [Ollama](https://ollama.com) installed natively with a GPU, point the app at it instead: in `docker-compose.yml`, delete the `ollama` and `ollama-pull` services and the `app` service's `depends_on`, then change `OLLAMA_BASE_URL` under `app.environment` to `http://host.docker.internal:11434/v1` (on Linux, use your host's LAN IP, or add `extra_hosts: ["host.docker.internal:host-gateway"]`).
 
 ## Manual Setup
+
+Only needed if you're not using Docker — e.g. for local development with hot reload, or a native GPU install without Docker's virtualization overhead.
+
+### Requirements
+
+- Python 3.10+
+- Node.js 20+ (only needed to build the frontend)
+- NVIDIA GPU with CUDA (CPU fallback works but is slower)
+- [Ollama](https://ollama.com) installed and running
 
 ### 1. Install Ollama and pull a model
 
@@ -282,7 +286,7 @@ Three layers prevent hallucination:
 
 ## Performance
 
-Typical latency on RTX 4060 with Ollama running `mistral:7b-instruct`:
+Typical latency on RTX 4060 with Ollama running `mistral:7b-instruct` natively (a manual, GPU setup). The default `docker compose up` Quick Start runs everything CPU-only, so expect first-token latency in the several-seconds range instead of the sub-second numbers below — use the manual GPU setup, or point Docker at a native GPU Ollama install (see Quick Start), for the numbers here.
 
 | Step | Time |
 |---|---|

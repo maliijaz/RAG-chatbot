@@ -1,22 +1,44 @@
 name: sift
 
 services:
+  # Bundled LLM server — no separate Ollama install needed.
+  # Runs CPU-only for portability; see README for the faster GPU/native-Ollama option.
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - ollama-models:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # One-shot: pulls the default model into the shared volume, then exits.
+  # `app` waits for this to finish before it starts.
+  ollama-pull:
+    image: ollama/ollama:latest
+    environment:
+      OLLAMA_HOST: ollama:11434
+    entrypoint: ["ollama", "pull", "mistral:7b-instruct"]
+    volumes:
+      - ollama-models:/root/.ollama
+    depends_on:
+      ollama:
+        condition: service_healthy
+
   app:
     build: .
     ports:
       - "8000:8000"
-    env_file:
-      - .env
     environment:
-      # Docker Desktop (Windows/Mac) resolves this to the host automatically.
-      # On Linux, either add `extra_hosts: ["host.docker.internal:host-gateway"]`
-      # below or point this at your host's LAN IP.
-      OLLAMA_BASE_URL: http://host.docker.internal:11434/v1
+      OLLAMA_BASE_URL: http://ollama:11434/v1
     volumes:
       - ./data:/app/data
       - hf-cache:/root/.cache/huggingface
-    # extra_hosts:
-    #   - "host.docker.internal:host-gateway"
+    depends_on:
+      ollama-pull:
+        condition: service_completed_successfully
 
 volumes:
+  ollama-models:
   hf-cache:
