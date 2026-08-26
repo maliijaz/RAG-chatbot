@@ -1,0 +1,22 @@
+name: sift
+
+services:
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      # Docker Desktop (Windows/Mac) resolves this to the host automatically.
+      # On Linux, either add `extra_hosts: ["host.docker.internal:host-gateway"]`
+      # below or point this at your host's LAN IP.
+      OLLAMA_BASE_URL: http://host.docker.internal:11434/v1
+    volumes:
+      - ./data:/app/data
+      - hf-cache:/root/.cache/huggingface
+    # extra_hosts:
+    #   - "host.docker.internal:host-gateway"
+
+volumes:
+  hf-cache:

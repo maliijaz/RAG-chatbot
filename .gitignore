@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtual environments
+venv/
+.venv/
+env/
+.env.bak
+
+# Environment variables — use .env.example as the template
+.env
+
+# Runtime data — generated at startup, not source
+data/documents/*
+!data/documents/.gitkeep
+data/vectorstore/*
+!data/vectorstore/.gitkeep
+data/conversations.db
+data/conversations.db-*
+
+# Frontend build tooling
+frontend/node_modules/
+frontend/dist/
+
+# Model cache (sentence-transformers, torch hub)
+.cache/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
